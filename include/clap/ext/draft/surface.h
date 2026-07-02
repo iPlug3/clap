@@ -3,8 +3,8 @@
 #include "../../plugin.h"
 
 // This extension lets a plugin render its GUI into a host-provided drawing
-// surface — either a 2D CPU framebuffer or a GLES 3.0 / WebGL2 context —
-// instead of a native window or a webview. It is the "framebuffer" analogue of
+// surface — a 2D CPU framebuffer, a GLES 3.0 / WebGL2 context, or a WebGPU
+// device — instead of a native window or a webview. It is the "framebuffer" analogue of
 // the webview draft extension: the host owns the surface and the event loop,
 // the plugin only draws and reacts to input. This keeps plugin GUIs sandboxed
 // and portable (identical code native and in-browser), which suits WebAssembly
@@ -40,6 +40,18 @@ enum {
    // binds the target framebuffer (FBO 0 means "the surface"). The plugin
    // issues GL calls during render(). No pixel buffer is exchanged.
    CLAP_SURFACE_API_GLES3 = 1,
+
+   // WebGPU (standard webgpu.h / WGSL). The host owns the WGPUDevice, WGPUQueue
+   // and the presentable surface; the plugin imports the "webgpu" wasm module:
+   // the webgpu.h entry points (descriptors marshaled by the host) plus four
+   // host accessors — wgpu_get_device(), wgpu_get_queue(),
+   // wgpu_surface_get_current_view(), wgpu_surface_format().
+   // WebGPU objects are uint32 handles: 0 = null; 1 = device, 2 = queue and
+   // 3 = the current frame's surface texture view are reserved host-owned ids
+   // (releasing them is a no-op; the view is only valid during render()).
+   // The plugin encodes and submits during render(); the host presents after
+   // render() returns. No pixel buffer is exchanged.
+   CLAP_SURFACE_API_WEBGPU = 2,
 };
 
 // Describes the 2D framebuffer, valid only for CLAP_SURFACE_API_FRAMEBUFFER
