@@ -173,8 +173,14 @@ typedef struct clap_plugin_mgfx {
    // issues "canvas" import verbs to paint. All coordinates are logical pixels.
    //
    // THREAD: called on the host's MGFX render thread (NOT the main thread). This
-   // deviates from clap.surface deliberately. The host guarantees render(),
-   // event() and the plugin's audio processing are never entered concurrently.
+   // deviates from clap.surface deliberately. render() and event() are never
+   // entered concurrently with each other. For a single-instance plugin the
+   // host also guarantees they never run concurrently with audio processing.
+   // A plugin that opts into concurrent audio (imports shared memory and
+   // exports __stack_pointer + the TLS helpers, giving it a dedicated audio
+   // instance) loses that guarantee: render()/event() MAY run concurrently
+   // with process(), and any state shared between UI and DSP code must use
+   // atomics.
    void(CLAP_ABI *render)(const clap_plugin_t *plugin, double time_ms, double delta_ms);
 
    // Delivers one input/lifecycle event. `ev` is owned by the host and valid
